@@ -1,0 +1,960 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>爱优特服务案例 - 智能生成器 | 一页纸PDF导出</title>
+    <style>
+        * { margin:0; padding:0; box-sizing:border-box; }
+        body { background:#e2e8f0; font-family:'Segoe UI','Roboto',sans-serif; height:100vh; overflow:hidden; }
+        .app-container { display:flex; height:100vh; width:100%; background:#f1f5f9; }
+        .editor-panel { width:45%; background:#fff; border-right:1px solid #cfdfed; overflow-y:auto; padding:20px 24px; box-shadow:4px 0 12px rgba(0,0,0,0.04); }
+        .preview-panel { width:55%; background:#e2e8f0; overflow-y:auto; padding:24px 20px; display:flex; justify-content:center; align-items:flex-start; }
+        .case-preview { width:900px; max-width:900px; background:white; border-radius:16px; box-shadow:0 20px 30px -12px rgba(0,0,0,0.2); overflow:hidden; page-break-inside:avoid; break-inside:avoid; }
+        .hero-banner { position:relative; width:100%; background:#1e2a3a; overflow:hidden; }
+        .single-banner-img { width:100%; height:180px; object-fit:cover; display:block; }
+        .banner-placeholder-single { width:100%; height:180px; background:linear-gradient(135deg,#2c7da0 0%,#1e4663 100%); display:flex; align-items:center; justify-content:center; color:white; font-size:14px; font-weight:500; }
+        .logo-overlay { position:absolute; top:12px; left:20px; z-index:20; background:rgba(255,255,255,0.95); border-radius:14px; padding:6px 16px; backdrop-filter:blur(4px); box-shadow:0 4px 12px rgba(0,0,0,0.12); display:flex; align-items:center; gap:12px; border:1px solid rgba(255,255,255,0.5); }
+        .overlay-logo { max-height:40px; max-width:100px; object-fit:contain; }
+        .overlay-qr { max-height:36px; max-width:36px; object-fit:contain; border-left:1px solid #ddd; padding-left:10px; }
+        .logo-placeholder-txt { font-size:12px; color:#1e4663; font-weight:700; }
+        .number-overlay { position:absolute; bottom:12px; right:20px; z-index:20; background:rgba(0,0,0,0.65); backdrop-filter:blur(4px); border-radius:30px; padding:4px 16px; border:1px solid rgba(255,255,255,0.3); }
+        .number-overlay span { color:white; font-weight:bold; font-size:11px; letter-spacing:1px; }
+        .content-area { padding:12px 20px 16px 20px; }
+        .preview-title { font-size:16px; font-weight:800; color:#1e4663; margin:6px 0 2px 0; padding-left:10px; border-left:4px solid #2c7da0; }
+        .preview-sub { font-size:9px; color:#5f7d9c; margin-bottom:5px; padding-left:14px; }
+        .preview-text { font-size:11px; line-height:1.4; color:#2c3e50; margin-bottom:2px; white-space:pre-wrap; }
+        .media-row { display:flex; gap:20px; margin:4px 0 10px 0; align-items:flex-start; flex-wrap:wrap; }
+        .media-text { flex:1.2; min-width:150px; }
+        .media-gallery { flex:1.8; min-width:200px; }
+        .double-photos { display:flex; gap:14px; justify-content:flex-start; flex-wrap:wrap; }
+        .photo-card { flex:1; min-width:110px; border-radius:12px; overflow:hidden; background:#eef2fa; box-shadow:0 2px 8px rgba(0,0,0,0.08); }
+        .photo-card img { width:100%; aspect-ratio:4/3; object-fit:cover; display:block; }
+        .photo-placeholder { text-align:center; color:#9aaebf; font-size:10px; padding:25px 10px; background:#f8fafc; border-radius:12px; border:1px dashed #cfdfed; }
+        .footer-info { background:#f2f6fc; margin-top:8px; padding:6px 14px; border-radius:16px; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; font-size:9px; }
+        .contact-line p { margin:1px 0; color:#2d4a6e; }
+        .footer-qr-small { width:42px; height:42px; background:white; border-radius:8px; display:flex; align-items:center; justify-content:center; border:1px solid #cbdde9; }
+        .footer-qr-small img { max-width:100%; max-height:100%; }
+        .form-section { margin-bottom:14px; border-bottom:1px solid #e2edf2; padding-bottom:8px; }
+        .form-label { font-weight:700; font-size:11px; color:#1e4663; margin-bottom:4px; padding-left:8px; border-left:3px solid #2c7da0; display:flex; justify-content:space-between; align-items:center; }
+        .form-label small { font-weight:normal; font-size:9px; color:#2c7da0; cursor:pointer; }
+        input, textarea { width:100%; padding:4px 8px; margin-bottom:5px; border:1px solid #cbdbe0; border-radius:10px; font-size:10px; font-family:inherit; }
+        textarea { min-height:42px; resize:vertical; }
+        .upload-area { background:#f8fafc; border:1px dashed #9bb7d0; border-radius:10px; padding:4px; text-align:center; margin:4px 0; cursor:pointer; font-size:9px; transition:0.1s; }
+        .upload-area:hover { background:#eef2ff; }
+        .photo-editor-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:6px; margin-top:4px; }
+        .editor-photo-item { position:relative; background:#f1f5f9; border-radius:8px; overflow:hidden; aspect-ratio:4/3; }
+        .editor-photo-item img { width:100%; height:100%; object-fit:cover; }
+        .del-icon { position:absolute; top:2px; right:4px; background:rgba(0,0,0,0.65); color:white; border-radius:20px; padding:1px 5px; font-size:8px; cursor:pointer; font-weight:bold; }
+        button { background:#1e4663; color:white; border:none; padding:4px 8px; border-radius:20px; cursor:pointer; font-size:9px; margin-top:4px; transition:0.1s; }
+        button:hover { background:#2c7da0; }
+        .toolbar-group { display:flex; gap:6px; margin-top:8px; flex-wrap:wrap; }
+        .save-load-bar { background:#eef2fa; padding:6px 8px; border-radius:12px; margin-bottom:12px; display:flex; gap:6px; flex-wrap:wrap; align-items:center; }
+        .save-load-bar input { flex:1; margin-bottom:0; font-size:10px; padding:4px 6px; }
+        .save-load-bar button { margin-top:0; background:#2c7da0; padding:4px 8px; }
+        .ai-generate-bar { background:#e8f0fe; padding:10px 12px; border-radius:14px; margin-bottom:14px; }
+        .ai-generate-bar h4 { font-size:11px; color:#1e4663; margin-bottom:8px; }
+        .ai-input-group { display:flex; gap:8px; align-items:center; margin-bottom:8px; flex-wrap:wrap; }
+        .ai-input-group label { font-size:10px; font-weight:600; color:#2c7da0; width:65px; }
+        .ai-input-group input { flex:2; margin-bottom:0; font-size:10px; }
+        .ai-generate-bar button { background:#2c7da0; margin-top:5px; width:100%; padding:5px; font-size:10px; }
+        .translate-bar { background:#f0f4e8; padding:6px 10px; border-radius:12px; margin-bottom:12px; display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+        .translate-bar button { background:#5f7d9c; margin-top:0; font-size:9px; }
+        @media (max-width:1100px){ .case-preview { width:100%; max-width:100%; } }
+        @media (max-width:800px){ .app-container { flex-direction:column; height:auto; } .editor-panel,.preview-panel { width:100%; } .media-row { flex-direction:column; } .single-banner-img { height:140px; } .banner-placeholder-single { height:140px; } .media-gallery { min-width:100%; } }
+        @media print {
+            body { background:white; margin:0; padding:0; }
+            .editor-panel,.toolbar-group,.upload-area,.photo-editor-grid,.save-load-bar,.ai-generate-bar,.translate-bar { display:none; }
+            .preview-panel { width:100%; padding:0; margin:0; }
+            .case-preview { box-shadow:none; border-radius:0; width:100%; max-width:100%; margin:0; page-break-after:avoid; break-inside:avoid; transform:scale(0.98); transform-origin:top center; }
+            .hero-banner { page-break-inside:avoid; }
+            .single-banner-img { height:auto; width:100%; }
+            .media-row { break-inside:avoid; }
+            .footer-info { break-inside:avoid; }
+            .content-area { padding:8px 15px; }
+            .photo-card { break-inside:avoid; }
+            html,body { -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+        }
+    </style>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js">
+    </script>
+</head>
+<body>
+    <div class="app-container">
+        <div class="editor-panel">
+            <h3 style="margin-bottom:10px; font-size:1rem; color:#1e4663;">✍️ 智能案例生成器（一页纸）</h3>
+
+            <!-- AI 智能生成栏 -->
+            <div class="ai-generate-bar">
+                <h4>🤖 一键智能生成（填写以下三项）</h4>
+                <div class="ai-input-group">
+                    <label>🏙️ 项目名称</label>
+                    <input type="text" id="aiProjectName" placeholder="例：交子金融街" value="交子金融街">
+                </div>
+                <div class="ai-input-group">
+                    <label>⚙️ 设备名称</label>
+                    <input type="text" id="aiEquipmentName" placeholder="例：餐饮油烟净化器" value="餐饮油烟净化器">
+                </div>
+                <div class="ai-input-group">
+                    <label>🛠️ 服务类型</label>
+                    <input type="text" id="aiServiceType" placeholder="例：售中调试服务" value="售中调试服务">
+                </div>
+                <button id="aiGenerateBtn">✨ 自动生成完整内容</button>
+            </div>
+
+            <!-- 翻译栏 -->
+            <div class="translate-bar">
+                <span>🌐 翻译：</span>
+                <button id="translateToEnBtn">🇬🇧 中译英（专业）</button>
+                <button id="translateToZhBtn">🇨🇳 英译中</button>
+                <button id="clearTranslateBtn">⟳ 清除</button>
+            </div>
+
+            <!-- 保存/加载栏 -->
+            <div class="save-load-bar">
+                <input type="text" id="saveFileName" placeholder="案例名称" value="交子金融街">
+                <button id="saveBtn">💾 保存</button>
+                <select id="loadSelect" style="flex:1; padding:4px; border-radius:16px; border:1px solid #cbdbe0; font-size:10px;">
+                    <option value="">-- 加载案例 --</option>
+                </select>
+                <button id="loadBtn">📂 加载</button>
+                <button id="deleteBtn" style="background:#a0342e;">🗑️ 删除</button>
+            </div>
+
+            <div class="form-section">
+                <div class="form-label">📌 基本信息</div>
+                <input type="text" id="editCaseNumber" placeholder="编号" value="AQ-202620TS">
+                <input type="text" id="editProjectName" placeholder="项目名称" value="交子金融街">
+            </div>
+
+            <div class="form-section">
+                <div class="form-label">📸 页眉照片</div>
+                <div class="upload-area" id="headerPhotoTrigger">🖼️ 点击上传页眉照片</div>
+                <input type="file" id="headerPhotoInput" accept="image/*" style="display:none">
+                <div id="headerPhotoEditor" class="photo-editor-grid"></div>
+            </div>
+
+            <div class="form-section">
+                <div class="form-label">🏢 Logo（左上角浮动）</div>
+                <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                    <button id="uploadLogoBtn" style="background:#2c7da0;">⬆️ 上传Logo</button>
+                    <button id="uploadQrBtn" style="background:#2c7da0;">📱 顶部二维码</button>
+                    <input type="file" id="logoFile" accept="image/*" style="display:none">
+                    <input type="file" id="qrFile" accept="image/*" style="display:none">
+                </div>
+            </div>
+
+            <!-- 项目介绍模块 -->
+            <div class="form-section">
+                <div class="form-label">🏙️ 项目介绍 <small id="translateProjectDesc" style="cursor:pointer;">🌐 翻译</small></div>
+                <textarea id="editProjectDesc" rows="2" placeholder="项目简介">交子金融街坐落成都金融城锦江核心，紧邻地铁6、9号线，衔接交子公园与滨江绿带。项目总建面约28万㎡，汇聚甲级办公与多元商业，立足金融产业集聚优势，打造生态与商务相融的城市金融新地标。</textarea>
+                <div class="upload-area" id="projectPhotoTrigger">📸 上传项目照片（最多2张）</div>
+                <input type="file" id="projectPhotoInput" accept="image/*" multiple style="display:none">
+                <div id="projectPhotoEditor" class="photo-editor-grid"></div>
+            </div>
+
+            <!-- 设备情况模块 -->
+            <div class="form-section">
+                <div class="form-label">⚙️ 设备情况 <small id="translateEquipDesc" style="cursor:pointer;">🌐 翻译</small></div>
+                <input type="text" id="editEquipmentName" placeholder="设备名称" value="餐饮油烟净化器 / Kitchen Exhaust Purifier">
+                <textarea id="editEquipmentDesc" rows="2" placeholder="设备描述">爱优特为成都交子金融街定制专用餐饮油烟净化器，适配街区多业态餐饮后厨工况。设备净化性能稳定，高效滤除油烟异味，运维简便，稳定达标排放，守护金融街区空气环境。</textarea>
+                <div class="upload-area" id="equipPhotoTrigger">📸 上传设备照片（最多2张）</div>
+                <input type="file" id="equipPhotoInput" accept="image/*" multiple style="display:none">
+                <div id="equipPhotoEditor" class="photo-editor-grid"></div>
+            </div>
+
+            <!-- 服务内容模块 -->
+            <div class="form-section">
+                <div class="form-label">🛠️ 服务内容 <small id="translateServiceDetail" style="cursor:pointer;">🌐 翻译</small></div>
+                <input type="text" id="editServiceType" placeholder="服务类型" value="售中调试服务">
+                <textarea id="editServiceDetail" rows="2" placeholder="服务详情">爱优特售后工程师赴交子金融街，对定制油烟净化器开展整机专业调试。逐项校准运行参数，检测油烟净化成效，排查设备细微隐患，同步讲解日常运维要点，确保设备稳定达标投入使用。</textarea>
+                <div class="upload-area" id="servicePhotoTrigger">📸 上传服务照片（最多2张）</div>
+                <input type="file" id="servicePhotoInput" accept="image/*" multiple style="display:none">
+                <div id="servicePhotoEditor" class="photo-editor-grid"></div>
+            </div>
+
+            <div class="form-section">
+                <div class="form-label">🔻 底部二维码</div>
+                <button id="uploadFooterQrBtn" style="background:#2c7da0;">上传底部二维码</button>
+                <input type="file" id="footerQrFile" accept="image/*" style="display:none">
+            </div>
+
+            <div class="toolbar-group">
+                <button id="exportWordBtn">📄 导出 Word</button>
+                <button id="downloadPdfBtn" style="background:#2c7da0;">📑 下载 PDF（一页纸）</button>
+                <button id="printBtn">🖨️ 打印</button>
+                <button id="resetExampleBtn">🔄 重置示例</button>
+            </div>
+            <div style="font-size:8px; color:#6c86a3; margin-top:8px; text-align:center;">✅ 填写三项 → 一键生成 | PDF自动缩为一页</div>
+        </div>
+
+        <div class="preview-panel">
+            <div class="case-preview" id="livePreview">
+                <div class="preview-inner" id="previewInner" style="padding:0;"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ---------- 数据变量 ----------
+        let headerPhoto = null;
+        let projectPhotos = [];
+        let equipPhotos = [];
+        let servicePhotos = [];
+        let logoData = null;
+        let topQrData = null;
+        let footerQrData = null;
+
+        let originalProjectDesc = "",
+            originalEquipDesc = "",
+            originalServiceDetail = "";
+        let originalProjectName = "";
+        let originalServiceType = "";
+        let originalEquipmentName = "";
+        let isEnglishMode = false;
+
+        // ---------- DOM 引用 ----------
+        const headerTrigger = document.getElementById('headerPhotoTrigger');
+        const headerInput = document.getElementById('headerPhotoInput');
+        const headerEditor = document.getElementById('headerPhotoEditor');
+        const projectTrigger = document.getElementById('projectPhotoTrigger');
+        const projectInput = document.getElementById('projectPhotoInput');
+        const projectEditor = document.getElementById('projectPhotoEditor');
+        const equipTrigger = document.getElementById('equipPhotoTrigger');
+        const equipInput = document.getElementById('equipPhotoInput');
+        const equipEditor = document.getElementById('equipPhotoEditor');
+        const serviceTrigger = document.getElementById('servicePhotoTrigger');
+        const serviceInput = document.getElementById('servicePhotoInput');
+        const serviceEditor = document.getElementById('servicePhotoEditor');
+
+        const editCaseNumber = document.getElementById('editCaseNumber');
+        const editProjectName = document.getElementById('editProjectName');
+        const editProjectDesc = document.getElementById('editProjectDesc');
+        const editEquipmentName = document.getElementById('editEquipmentName');
+        const editEquipmentDesc = document.getElementById('editEquipmentDesc');
+        const editServiceType = document.getElementById('editServiceType');
+        const editServiceDetail = document.getElementById('editServiceDetail');
+
+        const saveFileName = document.getElementById('saveFileName');
+        const saveBtn = document.getElementById('saveBtn');
+        const loadSelect = document.getElementById('loadSelect');
+        const loadBtn = document.getElementById('loadBtn');
+        const deleteBtn = document.getElementById('deleteBtn');
+
+        const aiProjectName = document.getElementById('aiProjectName');
+        const aiEquipmentName = document.getElementById('aiEquipmentName');
+        const aiServiceType = document.getElementById('aiServiceType');
+        const aiGenerateBtn = document.getElementById('aiGenerateBtn');
+
+        // ---------- 辅助函数 ----------
+        function escapeHtml(str) {
+            return str.replace(/[&<>]/g, function(m) {
+                if (m === '&') return '&amp;';
+                if (m === '<') return '&lt;';
+                if (m === '>') return '&gt;';
+                return m;
+            });
+        }
+
+        // ---------- 保存原始文本 ----------
+        function saveOriginalTexts() {
+            originalProjectDesc = editProjectDesc.value;
+            originalEquipDesc = editEquipmentDesc.value;
+            originalServiceDetail = editServiceDetail.value;
+            originalProjectName = editProjectName.value;
+            originalServiceType = editServiceType.value;
+            originalEquipmentName = editEquipmentName.value;
+        }
+
+        // ---------- 本地翻译引擎 ----------
+        function translateToEnglish(text) {
+            if (!text) return text;
+            const dict = {
+                "爱优特": "AirQuality",
+                "交子金融街": "Jiaozi Financial Street",
+                "成都金融城": "Chengdu Financial City",
+                "锦江核心": "Jinjiang Core",
+                "地铁6、9号线": "Metro Lines 6 and 9",
+                "交子公园": "Jiaozi Park",
+                "滨江绿带": "riverside green belt",
+                "坐落于": "is situated in",
+                "城市核心区域": "the urban core district",
+                "地理位置优越": "with a prime geographical location",
+                "交通网络发达": "and well-developed transportation network",
+                "总建筑面积约": "with a total construction area of approximately",
+                "万㎡": "10,000 m²",
+                "集高端商务办公、精品商业配套于一体": "integrating high-end office spaces and premium commercial amenities",
+                "依托区域产业集聚优势": "leveraging the region's industrial agglomeration advantages",
+                "秉承绿色生态理念": "adhering to the concept of green ecology",
+                "打造商务与自然相融合的现代化城市地标": "creating a modern urban landmark that harmoniously blends business and nature",
+                "为入驻企业提供高品质的商务环境": "providing high-quality business environments for tenant enterprises",
+                "定制": "customized",
+                "专用": "dedicated",
+                "餐饮油烟净化器": "commercial kitchen exhaust purification system",
+                "适配": "tailored for",
+                "多业态餐饮后厨工况": "the diverse catering kitchen operating conditions",
+                "净化性能稳定": "with stable purification performance",
+                "高效滤除油烟异味": "efficiently removing oil fumes and odors",
+                "运维简便": "easy to operate and maintain",
+                "稳定达标排放": "ensuring stable and compliant emissions",
+                "守护": "safeguarding",
+                "空气环境": "the ambient air quality",
+                "售中调试服务": "Commissioning Service",
+                "安装服务": "Installation Service",
+                "维护服务": "Maintenance Service",
+                "售后服务": "After-sales Service",
+                "调试服务": "Commissioning Service",
+                "服务": "Service",
+                "售后工程师": "service engineers",
+                "赴": "visited",
+                "开展": "performed",
+                "整机专业调试": "comprehensive professional commissioning of the complete system",
+                "逐项校准运行参数": "calibrating operating parameters step by step",
+                "检测油烟净化成效": "verifying the purification efficiency",
+                "排查设备细微隐患": "identifying and troubleshooting potential minor issues",
+                "同步讲解日常运维要点": "concurrently providing guidance on routine maintenance",
+                "确保设备稳定达标投入使用": "ensuring the equipment operates stably and meets compliance standards for service",
+                "项目": "project",
+                "设备": "equipment",
+                "系统": "system",
+                "技术": "technology",
+                "采用": "employs",
+                "先进": "advanced",
+                "净化": "purification",
+                "过滤": "filtration",
+                "颗粒物": "particulate matter",
+                "异味": "odors",
+                "能耗低": "low energy consumption",
+                "维护便捷": "easy maintenance",
+                "持续": "continuously",
+                "绿色健康": "green and healthy",
+                "空间": "space",
+                "工程师": "engineers",
+                "团队": "team",
+                "进驻": "mobilized to",
+                "标准流程": "standard procedures",
+                "全面": "comprehensive",
+                "排查": "inspection",
+                "隐患": "potential risks",
+                "运维": "operation and maintenance",
+                "培训": "training",
+                "指导": "guidance",
+                "高效": "efficiently",
+                "稳定": "stably",
+                "达标": "compliance",
+                "排放": "emissions",
+                "金融": "financial",
+                "商务": "business",
+                "生态": "ecological",
+                "地标": "landmark",
+                "核心": "core",
+                "商圈": "commercial hub",
+                "街区": "district",
+                "为": "for",
+                "和": "and",
+                "与": "and",
+                "及": "and",
+                "对": "on",
+                "进行": "conducted",
+                "等": "etc.",
+                "紧邻": "adjacent to",
+                "衔接": "connecting",
+                "汇聚": "bringing together",
+                "甲级办公": "Grade-A office",
+                "多元商业": "diverse commercial",
+                "产业集聚": "industrial agglomeration",
+                "优势": "advantages",
+                "现代化": "modern",
+                "售中": "Commissioning",
+                "调试": "Commissioning",
+                "安装": "Installation",
+                "维护": "Maintenance",
+                "售后": "After-sales",
+                "油烟": "oil fumes",
+                "异味": "odors",
+                "排放": "emissions",
+                "达标": "compliance",
+                "稳定": "stable",
+                "高效": "efficient",
+                "专业": "professional",
+                "工程师": "engineers",
+                "团队": "team",
+                "现场": "site",
+                "客户": "client",
+                "使用": "use",
+                "需求": "requirements"
+            };
+            const sortedKeys = Object.keys(dict).sort((a, b) => b.length - a.length);
+            let result = text;
+            for (let key of sortedKeys) {
+                const regex = new RegExp(key, 'g');
+                result = result.replace(regex, dict[key]);
+            }
+            result = result.replace(/\s+/g, ' ').trim();
+            if (result.length > 0) {
+                result = result.charAt(0).toUpperCase() + result.slice(1);
+            }
+            return result;
+        }
+
+        // ---------- 翻译单个字段 ----------
+        function translateField(fieldId) {
+            const textarea = document.getElementById(fieldId);
+            if (!textarea) return;
+            const current = textarea.value;
+            const hasChinese = /[\u4e00-\u9fa5]/.test(current);
+            if (hasChinese) {
+                textarea.value = translateToEnglish(current);
+                isEnglishMode = false;
+            } else {
+                let original = "";
+                if (fieldId === 'editProjectDesc') original = originalProjectDesc;
+                else if (fieldId === 'editEquipmentDesc') original = originalEquipDesc;
+                else if (fieldId === 'editServiceDetail') original = originalServiceDetail;
+                if (original) {
+                    textarea.value = original;
+                    isEnglishMode = false;
+                } else {
+                    alert('没有保存的原始中文，无法恢复。');
+                }
+            }
+            updatePreview();
+        }
+
+        // ---------- 一键全部翻译为英文 ----------
+        function translateAllToEn() {
+            editProjectName.value = translateToEnglish(editProjectName.value);
+            editProjectDesc.value = translateToEnglish(editProjectDesc.value);
+            editEquipmentDesc.value = translateToEnglish(editEquipmentDesc.value);
+            editServiceDetail.value = translateToEnglish(editServiceDetail.value);
+            editServiceType.value = translateToEnglish(editServiceType.value);
+            editEquipmentName.value = translateToEnglish(editEquipmentName.value);
+            isEnglishMode = true;
+            updatePreview();
+            saveOriginalTexts();
+        }
+
+        // ---------- 一键全部翻译为中文 ----------
+        function translateAllToZh() {
+            if (originalProjectName) editProjectName.value = originalProjectName;
+            if (originalProjectDesc) editProjectDesc.value = originalProjectDesc;
+            if (originalEquipDesc) editEquipmentDesc.value = originalEquipDesc;
+            if (originalServiceDetail) editServiceDetail.value = originalServiceDetail;
+            if (originalServiceType) editServiceType.value = originalServiceType;
+            if (originalEquipmentName) editEquipmentName.value = originalEquipmentName;
+            isEnglishMode = false;
+            updatePreview();
+        }
+
+        function clearTranslate() {
+            translateAllToZh();
+        }
+
+        // ---------- 渲染编辑器 ----------
+        function renderEditor(container, photoArray, maxCount, updateCallback) {
+            container.innerHTML = '';
+            if (photoArray.length === 0) {
+                container.innerHTML = '<div style="grid-column:1/-1; text-align:center; color:#8ba0bc; font-size:9px;">暂无照片</div>';
+                return;
+            }
+            photoArray.forEach((img, idx) => {
+                const div = document.createElement('div');
+                div.className = 'editor-photo-item';
+                const imgEl = document.createElement('img');
+                imgEl.src = img;
+                const del = document.createElement('span');
+                del.innerText = '✕';
+                del.className = 'del-icon';
+                del.onclick = (e) => {
+                    e.stopPropagation();
+                    photoArray.splice(idx, 1);
+                    renderEditor(container, photoArray, maxCount, updateCallback);
+                    if (updateCallback) updateCallback();
+                };
+                div.appendChild(imgEl);
+                div.appendChild(del);
+                container.appendChild(div);
+            });
+        }
+
+        function renderSinglePhotoEditor() {
+            headerEditor.innerHTML = '';
+            if (headerPhoto) {
+                const div = document.createElement('div');
+                div.className = 'editor-photo-item';
+                const imgEl = document.createElement('img');
+                imgEl.src = headerPhoto;
+                const del = document.createElement('span');
+                del.innerText = '✕';
+                del.className = 'del-icon';
+                del.onclick = (e) => { e.stopPropagation();
+                    headerPhoto = null;
+                    renderSinglePhotoEditor();
+                    updatePreview(); };
+                div.appendChild(imgEl);
+                div.appendChild(del);
+                headerEditor.appendChild(div);
+            } else {
+                headerEditor.innerHTML = '<div style="grid-column:1/-1; text-align:center; color:#8ba0bc;">未上传</div>';
+            }
+        }
+
+        function handleUpload(files, targetArray, maxCount, container, updateCallback) {
+            if (!files) return;
+            let total = targetArray.length + files.length;
+            if (total > maxCount) { alert(`最多添加${maxCount}张`); return; }
+            const toAdd = Array.from(files).slice(0, maxCount - targetArray.length);
+            let pending = toAdd.length;
+            if (pending === 0) return;
+            toAdd.forEach(file => {
+                if (file.type.startsWith('image/')) {
+                    const reader = new FileReader();
+                    reader.onload = (e) => {
+                        targetArray.push(e.target.result);
+                        pending--;
+                        if (pending === 0) {
+                            renderEditor(container, targetArray, maxCount, updateCallback);
+                            if (updateCallback) updateCallback();
+                        }
+                    };
+                    reader.readAsDataURL(file);
+                } else { pending--;
+                    if (pending === 0) { renderEditor(container, targetArray, maxCount, updateCallback);
+                        if (updateCallback) updateCallback(); } }
+            });
+        }
+
+        function uploadImg(inputEl, callback) {
+            inputEl.click();
+            inputEl.onchange = (e) => {
+                const file = e.target.files[0];
+                if (file) { const reader = new FileReader();
+                    reader.onload = (ev) => callback(ev.target.result);
+                    reader.readAsDataURL(file); }
+                inputEl.value = '';
+            };
+        }
+
+        // ---------- 构建预览 ----------
+        function buildDoublePhotos(photoArray) {
+            if (photoArray.length === 0) return `<div class="photo-placeholder">📷 上传照片(最多2张)</div>`;
+            let html = `<div class="double-photos">`;
+            for (let i = 0; i < Math.min(photoArray.length, 2); i++) {
+                html += `<div class="photo-card"><img src="${photoArray[i]}" alt="现场图"></div>`;
+            }
+            if (photoArray.length === 1) html += `<div class="photo-card"><div class="photo-placeholder" style="padding:25px 0;">待补充</div></div>`;
+            html += `</div>`;
+            return html;
+        }
+
+        function buildHeaderWithOverlay() {
+            const caseNum = editCaseNumber.value.trim() || "AQ-2026XXX";
+            let bannerContent = headerPhoto ? `<img class="single-banner-img" src="${headerPhoto}" alt="页眉照片">` :
+                `<div class="banner-placeholder-single">🏞️ 上传页眉照片</div>`;
+            let overlayContent = '';
+            if (logoData || topQrData) {
+                const logoImgHtml = logoData ? `<img class="overlay-logo" src="${logoData}" alt="Logo">` : '';
+                const qrImgHtml = topQrData ? `<img class="overlay-qr" src="${topQrData}" alt="QR">` : '';
+                overlayContent =
+                    `<div class="logo-overlay">${logoImgHtml}${qrImgHtml ? `<div>${qrImgHtml}</div>` : ''}</div>`;
+            } else {
+                overlayContent = `<div class="logo-overlay"><span class="logo-placeholder-txt">爱优特</span></div>`;
+            }
+            const numberOverlay = `<div class="number-overlay"><span>编号：${escapeHtml(caseNum)}</span></div>`;
+            return `<div class="hero-banner" style="position: relative;">${overlayContent}${numberOverlay}${bannerContent}</div>`;
+        }
+
+        // ---------- 更新预览 ----------
+        function updatePreview() {
+            const projName = editProjectName.value || "项目名称";
+            const projDesc = editProjectDesc.value || "项目简介";
+            const equipName = editEquipmentName.value || "设备名称";
+            const equipDesc = editEquipmentDesc.value || "设备描述";
+            const servType = editServiceType.value || "服务类型";
+            const servDetail = editServiceDetail.value || "服务内容";
+
+            const projectPhotosHtml = buildDoublePhotos(projectPhotos);
+            const equipPhotosHtml = buildDoublePhotos(equipPhotos);
+            const servicePhotosHtml = buildDoublePhotos(servicePhotos);
+            const headerBanner = buildHeaderWithOverlay();
+            const footerQrHtml = footerQrData ? `<img src="${footerQrData}" alt="QR">` : '<span style="font-size:8px;">公众号</span>';
+
+            let projectSub, equipTitle, equipSub, serviceTitle, serviceSub;
+            if (isEnglishMode) {
+                projectSub = "Project Overview";
+                equipTitle = "Equipment";
+                const equipEn = equipName.includes('/') ? equipName.split('/')[1].trim() : equipName;
+                equipSub = equipEn || "Equipment";
+                serviceTitle = "Service";
+                const servEn = servType.includes('/') ? servType.split('/')[1].trim() : servType;
+                serviceSub = servEn || "Service";
+            } else {
+                projectSub = "项目简介 · Project Overview";
+                equipTitle = "设备情况";
+                equipSub = equipName.split('/')[0] + ' · Equipment';
+                serviceTitle = "服务内容";
+                serviceSub = servType.split('/')[0] + ' · Service';
+            }
+
+            const fullHtml = `
+            ${headerBanner}
+            <div class="content-area">
+                <div class="preview-title">${escapeHtml(projName)}</div>
+                <div class="preview-sub">${escapeHtml(projectSub)}</div>
+                <div class="media-row">
+                    <div class="media-text"><div class="preview-text">${escapeHtml(projDesc).replace(/\n/g,'<br>')}</div></div>
+                    <div class="media-gallery">${projectPhotosHtml}</div>
+                </div>
+                <div class="preview-title">${escapeHtml(equipTitle)}</div>
+                <div class="preview-sub">${escapeHtml(equipSub)}</div>
+                <div class="media-row">
+                    <div class="media-text"><div class="preview-text">${escapeHtml(equipDesc).replace(/\n/g,'<br>')}</div></div>
+                    <div class="media-gallery">${equipPhotosHtml}</div>
+                </div>
+                <div class="preview-title">${escapeHtml(serviceTitle)}</div>
+                <div class="preview-sub">${escapeHtml(serviceSub)}</div>
+                <div class="media-row">
+                    <div class="media-text"><div class="preview-text">${escapeHtml(servDetail).replace(/\n/g,'<br>')}</div></div>
+                    <div class="media-gallery">${servicePhotosHtml}</div>
+                </div>
+                <div class="footer-info">
+                    <div class="contact-line">
+                        <p><strong>爱优特 AirQuality</strong></p>
+                        <p>📞 4007-288-696 &nbsp; WhatsApp: +86 15921300040</p>
+                        <p>🌐 https://www.airquality.com</p>
+                        <p>📍 上海市宝山区富联二路189号17栋</p>
+                    </div>
+                    <div class="footer-qr-small">${footerQrHtml}</div>
+                </div>
+                <div style="text-align:center; font-size:6px; margin-top:6px; color:#99aec9;">AirQuality Technology Service Case</div>
+            </div>
+        `;
+            document.getElementById('previewInner').innerHTML = fullHtml;
+        }
+
+        // ---------- 智能生成 ----------
+        function generateContentByThreeFields() {
+            const projectName = aiProjectName.value.trim();
+            const equipmentNameInput = aiEquipmentName.value.trim();
+            const serviceTypeInput = aiServiceType.value.trim();
+
+            if (!projectName || !equipmentNameInput || !serviceTypeInput) {
+                alert("请填写项目名称、设备名称、服务类型三项");
+                return false;
+            }
+
+            const date = new Date();
+            const year = date.getFullYear();
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const day = String(date.getDate()).padStart(2, '0');
+            const random = Math.floor(Math.random() * 900 + 100);
+            const caseNumber = `AQ-${year}${month}${day}${random}`;
+
+            const areaSize = Math.floor(Math.random() * 60 + 15);
+            const projectDesc =
+                `${projectName}坐落于城市核心区域，地理位置优越，交通网络发达。项目总建筑面积约${areaSize}万㎡，集高端商务办公、精品商业配套于一体。项目依托区域产业集聚优势，秉承绿色生态理念，打造商务与自然相融合的现代化城市地标，为入驻企业提供高品质的商务环境。`;
+
+            let equipmentNameEn = equipmentNameInput;
+            const equipMap = { "净化器": "Purifier", "过滤器": "Filter", "系统": "System" };
+            for (let [zh, en] of Object.entries(equipMap)) {
+                if (equipmentNameInput.includes(zh)) equipmentNameEn = equipmentNameInput.replace(zh, en);
+            }
+            if (equipmentNameEn === equipmentNameInput) equipmentNameEn = equipmentNameInput + " System";
+            const equipmentNameFull = `${equipmentNameInput} / ${equipmentNameEn}`;
+
+            const equipmentDesc =
+                `爱优特为${projectName}量身定制${equipmentNameInput}，充分适配项目使用场景。设备采用先进净化技术，净化性能稳定高效，可有效去除空气中的颗粒物、油烟及异味。设备运行能耗低，维护便捷，确保稳定达标排放，持续守护室内空气环境，助力打造绿色健康空间。`;
+
+            let serviceTypeEn = serviceTypeInput;
+            const serviceMap = { "调试": "Commissioning", "安装": "Installation", "维护": "Maintenance", "服务": "Service" };
+            for (let [zh, en] of Object.entries(serviceMap)) {
+                if (serviceTypeInput.includes(zh)) serviceTypeEn = serviceTypeInput.replace(zh, en);
+            }
+            if (serviceTypeEn === serviceTypeInput) serviceTypeEn = serviceTypeInput + " Service";
+            const serviceTypeFull = `${serviceTypeInput} / ${serviceTypeEn}`;
+
+            const serviceDetail =
+                `爱优特专业工程师团队进驻${projectName}项目现场，开展${serviceTypeInput}工作。团队严格按照标准流程作业，逐项校准运行参数，全面检测设备运行成效，排查潜在隐患。同步为客户提供专业的运维培训与指导，确保系统稳定高效投入运行，满足项目长期使用需求。`;
+
+            editCaseNumber.value = caseNumber;
+            editProjectName.value = projectName;
+            editProjectDesc.value = projectDesc;
+            editEquipmentName.value = equipmentNameFull;
+            editEquipmentDesc.value = equipmentDesc;
+            editServiceType.value = serviceTypeFull;
+            editServiceDetail.value = serviceDetail;
+
+            isEnglishMode = false;
+            saveOriginalTexts();
+            updatePreview();
+            return true;
+        }
+
+        // ---------- 保存/加载 ----------
+        function getCurrentState() {
+            return {
+                caseNumber: editCaseNumber.value,
+                projectName: editProjectName.value,
+                projectDesc: editProjectDesc.value,
+                equipmentName: editEquipmentName.value,
+                equipmentDesc: editEquipmentDesc.value,
+                serviceType: editServiceType.value,
+                serviceDetail: editServiceDetail.value,
+                headerPhoto: headerPhoto,
+                projectPhotos: projectPhotos,
+                equipPhotos: equipPhotos,
+                servicePhotos: servicePhotos,
+                logoData: logoData,
+                topQrData: topQrData,
+                footerQrData: footerQrData
+            };
+        }
+
+        function loadState(state) {
+            editCaseNumber.value = state.caseNumber || '';
+            editProjectName.value = state.projectName || '';
+            editProjectDesc.value = state.projectDesc || '';
+            editEquipmentName.value = state.equipmentName || '';
+            editEquipmentDesc.value = state.equipmentDesc || '';
+            editServiceType.value = state.serviceType || '';
+            editServiceDetail.value = state.serviceDetail || '';
+            headerPhoto = state.headerPhoto || null;
+            projectPhotos = state.projectPhotos || [];
+            equipPhotos = state.equipPhotos || [];
+            servicePhotos = state.servicePhotos || [];
+            logoData = state.logoData || null;
+            topQrData = state.topQrData || null;
+            footerQrData = state.footerQrData || null;
+            renderSinglePhotoEditor();
+            renderEditor(projectEditor, projectPhotos, 2, updatePreview);
+            renderEditor(equipEditor, equipPhotos, 2, updatePreview);
+            renderEditor(serviceEditor, servicePhotos, 2, updatePreview);
+            isEnglishMode = false;
+            updatePreview();
+            refreshLoadSelect();
+            saveOriginalTexts();
+        }
+
+        function saveCurrentCase() {
+            const name = saveFileName.value.trim();
+            if (!name) { alert('请输入案例名称'); return; }
+            const state = getCurrentState();
+            const savedCases = JSON.parse(localStorage.getItem('airquality_cases') || '{}');
+            savedCases[name] = state;
+            localStorage.setItem('airquality_cases', JSON.stringify(savedCases));
+            alert(`案例「${name}」已保存`);
+            refreshLoadSelect();
+            loadSelect.value = name;
+        }
+
+        function refreshLoadSelect() {
+            const savedCases = JSON.parse(localStorage.getItem('airquality_cases') || '{}');
+            loadSelect.innerHTML = '<option value="">-- 加载案例 --</option>';
+            Object.keys(savedCases).forEach(name => {
+                const option = document.createElement('option');
+                option.value = name;
+                option.textContent = name;
+                loadSelect.appendChild(option);
+            });
+        }
+
+        function loadSelectedCase() {
+            const name = loadSelect.value;
+            if (!name) { alert('请选择一个案例'); return; }
+            const savedCases = JSON.parse(localStorage.getItem('airquality_cases') || '{}');
+            const state = savedCases[name];
+            if (state) { loadState(state);
+                saveFileName.value = name;
+                alert(`已加载案例「${name}」`); } else { alert('案例不存在'); }
+        }
+
+        function deleteSelectedCase() {
+            const name = loadSelect.value;
+            if (!name) { alert('请选择要删除的案例'); return; }
+            if (confirm(`确定删除「${name}」吗？`)) {
+                const savedCases = JSON.parse(localStorage.getItem('airquality_cases') || '{}');
+                delete savedCases[name];
+                localStorage.setItem('airquality_cases', JSON.stringify(savedCases));
+                refreshLoadSelect();
+                alert(`案例「${name}」已删除`);
+            }
+        }
+
+        // ---------- 重置示例 ----------
+        function resetExample() {
+            editCaseNumber.value = 'AQ-202620TS';
+            editProjectName.value = '交子金融街';
+            editProjectDesc.value =
+                '交子金融街坐落成都金融城锦江核心，紧邻地铁6、9号线，衔接交子公园与滨江绿带。项目总建面约28万㎡，汇聚甲级办公与多元商业，立足金融产业集聚优势，打造生态与商务相融的城市金融新地标。';
+            editEquipmentName.value = '餐饮油烟净化器 / Kitchen Exhaust Purifier';
+            editEquipmentDesc.value =
+                '爱优特为成都交子金融街定制专用餐饮油烟净化器，适配街区多业态餐饮后厨工况。设备净化性能稳定，高效滤除油烟异味，运维简便，稳定达标排放，守护金融街区空气环境。';
+            editServiceType.value = '售中调试服务';
+            editServiceDetail.value =
+                '爱优特售后工程师赴交子金融街，对定制油烟净化器开展整机专业调试。逐项校准运行参数，检测油烟净化成效，排查设备细微隐患，同步讲解日常运维要点，确保设备稳定达标投入使用。';
+
+            const sampleHeader =
+                "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 900 180'%3E%3Crect width='900' height='180' fill='%233a6ea5'/%3E%3Ctext x='300' y='100' fill='white' font-size='20'%3E交子金融街 · 城市金融新地标%3C/text%3E%3C/svg%3E";
+            headerPhoto = sampleHeader;
+            const sampleLogo =
+                "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 35'%3E%3Crect width='100' height='35' fill='%231e4663'/%3E%3Ctext x='12' y='22' fill='white' font-size='10'%3EAirQuality%3C/text%3E%3C/svg%3E";
+            const sampleQr =
+                "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' fill='%232c7da0'/%3E%3Ctext x='8' y='24' fill='white' font-size='8'%3EQR%3C/text%3E%3C/svg%3E";
+            logoData = sampleLogo;
+            topQrData = sampleQr;
+
+            const projP1 =
+                "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 225'%3E%3Crect width='300' height='225' fill='%23426791'/%3E%3Ctext x='90' y='130' fill='white' font-size='16'%3E项目实景%3C/text%3E%3C/svg%3E";
+            const projP2 =
+                "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 225'%3E%3Crect width='300' height='225' fill='%235a8f6c'/%3E%3Ctext x='90' y='130' fill='white' font-size='16'%3E周边环境%3C/text%3E%3C/svg%3E";
+            projectPhotos = [projP1, projP2];
+            const eqP1 =
+                "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 225'%3E%3Crect width='300' height='225' fill='%233a6ea5'/%3E%3Ctext x='90' y='130' fill='white' font-size='16'%3E净化器%3C/text%3E%3C/svg%3E";
+            const eqP2 =
+                "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 225'%3E%3Crect width='300' height='225' fill='%2321658a'/%3E%3Ctext x='90' y='130' fill='white' font-size='16'%3E设备安装%3C/text%3E%3C/svg%3E";
+            equipPhotos = [eqP1, eqP2];
+            const svP1 =
+                "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 225'%3E%3Crect width='300' height='225' fill='%23288a6e'/%3E%3Ctext x='90' y='130' fill='white' font-size='16'%3E调试现场%3C/text%3E%3C/svg%3E";
+            const svP2 =
+                "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 225'%3E%3Crect width='300' height='225' fill='%23966b3e'/%3E%3Ctext x='90' y='130' fill='white' font-size='16'%3E工程师%3C/text%3E%3C/svg%3E";
+            servicePhotos = [svP1, svP2];
+            footerQrData = null;
+
+            renderSinglePhotoEditor();
+            renderEditor(projectEditor, projectPhotos, 2, updatePreview);
+            renderEditor(equipEditor, equipPhotos, 2, updatePreview);
+            renderEditor(serviceEditor, servicePhotos, 2, updatePreview);
+            isEnglishMode = false;
+            updatePreview();
+            saveFileName.value = '交子金融街';
+            saveOriginalTexts();
+
+            aiProjectName.value = '交子金融街';
+            aiEquipmentName.value = '餐饮油烟净化器';
+            aiServiceType.value = '售中调试服务';
+        }
+
+        // ---------- 导出功能 ----------
+        function exportWord() {
+            const clone = document.querySelector('#livePreview').cloneNode(true);
+            const style = document.createElement('style');
+            style.textContent =
+                `body { margin: 0; } .editor-panel, .toolbar-group, .upload-area, .photo-editor-grid, .del-icon, button, .save-load-bar, .ai-generate-bar, .translate-bar { display: none; } .media-row { display: flex; gap: 20px; } .double-photos { display: flex; gap: 12px; } .single-banner-img { width: 100%; height: auto; } .logo-overlay { position: absolute; top: 12px; left: 20px; } .number-overlay { position: absolute; bottom: 12px; right: 20px; }`;
+            clone.appendChild(style);
+            const html =
+                `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>爱优特案例_${editCaseNumber.value}</title></head><body>${clone.outerHTML}</body></html>`;
+            const blob = new Blob([html], { type: 'application/msword' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = `Airquality_Case_${editCaseNumber.value}.doc`;
+            link.click();
+            URL.revokeObjectURL(link.href);
+        }
+
+        async function downloadPDF() {
+            const element = document.getElementById('livePreview');
+            const filename = `爱优特服务案例_${editCaseNumber.value || '案例'}.pdf`;
+            const btn = document.getElementById('downloadPdfBtn');
+            const originalText = btn.innerText;
+            btn.innerText = '⏳ 生成中...';
+            btn.disabled = true;
+            try {
+                const opt = {
+                    margin: [0.2, 0.2, 0.2, 0.2],
+                    filename: filename,
+                    image: { type: 'jpeg', quality: 0.98 },
+                    html2canvas: { scale: 2, useCORS: true, logging: false },
+                    jsPDF: { unit: 'in', format: 'a4', orientation: 'portrait' }
+                };
+                await html2pdf().set(opt).from(element).save();
+            } catch (error) {
+                console.error(error);
+                alert('PDF生成失败，请使用打印功能（Ctrl+P）另存为PDF');
+            } finally {
+                btn.innerText = originalText;
+                btn.disabled = false;
+            }
+        }
+
+        function printDocument() { window.print(); }
+
+        // ---------- 事件绑定 ----------
+        headerTrigger.addEventListener('click', () => headerInput.click());
+        headerInput.addEventListener('change', (e) => {
+            if (e.target.files && e.target.files[0]) {
+                const reader = new FileReader();
+                reader.onload = (ev) => { headerPhoto = ev.target.result;
+                    renderSinglePhotoEditor();
+                    updatePreview(); };
+                reader.readAsDataURL(e.target.files[0]);
+            }
+            headerInput.value = '';
+        });
+
+        projectTrigger.addEventListener('click', () => projectInput.click());
+        projectInput.addEventListener('change', (e) => { handleUpload(e.target.files, projectPhotos, 2, projectEditor,
+                updatePreview);
+            projectInput.value = ''; });
+        equipTrigger.addEventListener('click', () => equipInput.click());
+        equipInput.addEventListener('change', (e) => { handleUpload(e.target.files, equipPhotos, 2, equipEditor,
+                updatePreview);
+            equipInput.value = ''; });
+        serviceTrigger.addEventListener('click', () => serviceInput.click());
+        serviceInput.addEventListener('change', (e) => { handleUpload(e.target.files, servicePhotos, 2, serviceEditor,
+                updatePreview);
+            serviceInput.value = ''; });
+
+        const logoInput = document.getElementById('logoFile');
+        const qrInput = document.getElementById('qrFile');
+        const footerInput = document.getElementById('footerQrFile');
+        document.getElementById('uploadLogoBtn').addEventListener('click', () => uploadImg(logoInput, (d) => { logoData = d;
+                updatePreview(); }));
+        document.getElementById('uploadQrBtn').addEventListener('click', () => uploadImg(qrInput, (d) => { topQrData = d;
+                updatePreview(); }));
+        document.getElementById('uploadFooterQrBtn').addEventListener('click', () => uploadImg(footerInput, (d) => { footerQrData =
+                d;
+                updatePreview(); }));
+
+        saveBtn.addEventListener('click', saveCurrentCase);
+        loadBtn.addEventListener('click', loadSelectedCase);
+        deleteBtn.addEventListener('click', deleteSelectedCase);
+        refreshLoadSelect();
+
+        aiGenerateBtn.addEventListener('click', () => { generateContentByThreeFields(); });
+
+        document.getElementById('translateProjectDesc').addEventListener('click', () => {
+            translateField('editProjectDesc');
+        });
+        document.getElementById('translateEquipDesc').addEventListener('click', () => {
+            translateField('editEquipmentDesc');
+        });
+        document.getElementById('translateServiceDetail').addEventListener('click', () => {
+            translateField('editServiceDetail');
+        });
+        document.getElementById('translateToEnBtn').addEventListener('click', translateAllToEn);
+        document.getElementById('translateToZhBtn').addEventListener('click', translateAllToZh);
+        document.getElementById('clearTranslateBtn').addEventListener('click', clearTranslate);
+
+        const textInputs = [editCaseNumber, editProjectName, editProjectDesc, editEquipmentName, editEquipmentDesc,
+            editServiceType, editServiceDetail
+        ];
+        textInputs.forEach(i => i.addEventListener('input', function() {
+            if (isEnglishMode) {
+                isEnglishMode = false;
+            }
+            saveOriginalTexts();
+            updatePreview();
+        }));
+
+        document.getElementById('resetExampleBtn').addEventListener('click', resetExample);
+
+        document.getElementById('exportWordBtn').addEventListener('click', exportWord);
+        document.getElementById('downloadPdfBtn').addEventListener('click', downloadPDF);
+        document.getElementById('printBtn').addEventListener('click', printDocument);
+
+        // ---------- 初始化 ----------
+        saveOriginalTexts();
+        resetExample();
+    </script>
+</body>
+</html>

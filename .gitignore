@@ -1,0 +1,16 @@
+# Ignore system files
+.DS_Store
+Thumbs.db
+
+# Ignore editor files
+.vscode/
+*.code-workspace
+
+# Ignore temporary files
+*.tmp
+*.log
+
+# Ignore generated PDF/Word files if any
+*.pdf
+*.doc
+*.docx
